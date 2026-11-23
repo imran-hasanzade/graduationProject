@@ -1,0 +1,139 @@
+"""Prepare one replay in isolation, then fast-forward the agent workspace."""
+
+import base64
+import json
+import os
+from pathlib import Path
+import tempfile
+
+from .context import collect_context
+from .history import first_parents
+from .initialize import GitHub, InitializationError, normalize_repository, parse_date, run_git, write_json
+
+
+def next_pair(api, state):
+    cursor = state.get("last_replayed_commit", state["starting_commit"])
+    end = parse_date(state["end"])
+    child = None
+    for item in first_parents(api, state["repository"], state["default_branch"]):
+        if item["sha"] == cursor:
+            if child and parse_date(child["commit"]["committer"]["date"]) <= end:
+                return item, child
+            return None
+        child = item
+    raise InitializationError("The workspace commit is outside the branch's first-parent history.")
+
+
+def tree_changes(api, base, before, after, prefix=Path()):
+    def entries(sha):
+        if not sha:
+            return {}
+        tree = api.get(f"{base}/git/trees/{sha}")
+        if tree.get("truncated"):
+            raise InitializationError("GitHub returned an incomplete tree.")
+        return {entry["path"]: entry for entry in tree["tree"]}
+
+    if before == after:
+        return
+    old, new = entries(before), entries(after)
+    for name in sorted(old.keys() | new.keys()):
+        if name.lower() in ("", ".", "..", ".git") or "/" in name or "\\" in name:
+            raise InitializationError("Unsafe path in GitHub tree.")
+        path = prefix / name
+        left, right = old.get(name, {}), new.get(name, {})
+        if left == right:
+            continue
+        old_tree = left.get("sha") if left.get("type") == "tree" else None
+        new_tree = right.get("sha") if right.get("type") == "tree" else None
+        if old_tree or new_tree:
+            yield from tree_changes(api, base, old_tree, new_tree, path)
+        if left.get("type") == "blob" or right.get("type") == "blob":
+            yield path, right if right.get("type") == "blob" else None
+
+
+def copy_changes(api, base, source, before, after):
+    changes = list(tree_changes(api, base, before, after))
+    # Remove old files first to support transitions between files and directories.
+    for relative, _ in sorted(changes, key=lambda change: -len(change[0].parts)):
+        path = source / relative
+        if any(p.is_symlink() or p.is_file() for p in path.parents if p.is_relative_to(source)):
+            continue
+        if path.is_symlink() or path.is_file():
+            path.unlink()
+            parent = path.parent
+            while parent != source and not any(parent.iterdir()):
+                parent.rmdir()
+                parent = parent.parent
+    for relative, entry in changes:
+        if entry is None:
+            continue
+        path = source / relative
+        if any(p.is_symlink() for p in path.parents if p.is_relative_to(source)):
+            raise InitializationError("Unexpected symlink in replay path.")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        blob = api.get(f"{base}/git/blobs/{entry['sha']}")
+        if blob.get("encoding") != "base64":
+            raise InitializationError("Unsupported GitHub blob encoding.")
+        content = base64.b64decode("".join(blob["content"].split()), validate=True)
+        if entry["mode"] == "120000":
+            target = Path(os.fsdecode(content))
+            if target.is_absolute() or not (path.parent / target).resolve().is_relative_to(source.resolve()):
+                raise InitializationError(f"Symlink escapes repository: {relative}")
+            path.symlink_to(target)
+        else:
+            path.write_bytes(content)
+            path.chmod(0o755 if entry["mode"] == "100755" else 0o644)
+
+
+def require_clean(workspace):
+    if run_git(workspace, "status", "--porcelain", "--ignored", "--untracked-files=all"):
+        raise InitializationError("Commit or move local changes before replaying.")
+
+
+def advance(workspace, api=None):
+    workspace = Path(workspace).resolve()
+    if workspace != Path(run_git(workspace, "rev-parse", "--show-toplevel")).resolve():
+        raise InitializationError("Pass the root of the initialized agent workspace.")
+    require_clean(workspace)
+    head = run_git(workspace, "rev-parse", "HEAD")
+    manifest = workspace / "replay-state.json"
+    if manifest.is_symlink() or not manifest.is_file():
+        raise InitializationError("Expected an initialized workspace with replay-state.json.")
+    state = json.loads(run_git(workspace, "show", f"{head}:replay-state.json"))
+    repo = normalize_repository(state["repository"])
+    api = api or GitHub()
+    pair = next_pair(api, state)
+    if not pair:
+        return None
+    parent, commit = pair
+    sha = commit["sha"]
+    context = collect_context(api, repo, commit)
+    with tempfile.TemporaryDirectory() as tmp:
+        staged = Path(tmp) / "step"
+        run_git(workspace, "worktree", "add", "--detach", str(staged), head)
+        try:
+            copy_changes(api, f"/repos/{repo}", staged / "repository",
+                         parent["commit"]["tree"]["sha"], commit["commit"]["tree"]["sha"])
+            if context["pull_requests"]:
+                data = staged / "github-data"
+                if data.is_symlink():
+                    raise InitializationError("Expected a workspace github-data directory.")
+                data.mkdir(exist_ok=True)
+                target = data / f"{sha}.json"
+                if target.exists() or target.is_symlink():
+                    raise InitializationError("A context file already exists for this commit.")
+                write_json(target, context)
+            state["last_replayed_commit"] = sha
+            write_json(staged / "replay-state.json", state)
+            run_git(staged, "add", "--all", "--force")
+            run_git(staged, "-c", "user.name=Repository Replay", "-c", "user.email=replay@localhost",
+                    "-c", "commit.gpgSign=false", "commit", "--allow-empty-message", "-m",
+                    commit["commit"]["message"])
+            step = run_git(staged, "rev-parse", "HEAD")
+            require_clean(workspace)
+            if run_git(workspace, "rev-parse", "HEAD") != head:
+                raise InitializationError("Workspace advanced during replay. Retry next.")
+            run_git(workspace, "merge", "--ff-only", "--no-overwrite-ignore", step)
+        finally:
+            run_git(workspace, "worktree", "remove", "--force", str(staged))
+    return sha

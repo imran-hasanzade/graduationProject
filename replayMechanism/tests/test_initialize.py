@@ -27,7 +27,9 @@ class FakeGitHub:
         return {"default_branch": "main", "private": False}
 
     def pages(self, path, **params):
-        raise AssertionError(f"Initialization must not fetch issues or PRs: {path}")
+        self.requests.append(path)
+        assert path == "/repos/owner/repo/commits"
+        return [{"sha": "a" * 40, "parents": [], "commit": {"committer": {"date": START}}}]
 
     def snapshot(self, repository, sha, destination):
         (destination / ".gitignore").write_text("ignored.txt\n")

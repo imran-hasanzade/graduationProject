@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 import ssl
 import subprocess
@@ -15,6 +16,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+
+from .history import first_parents
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 API_ROOT = "https://api.github.com"
@@ -48,6 +51,10 @@ def normalize_repository(value):
     return value
 
 
+class GitHubNotFound(InitializationError):
+    pass
+
+
 class GitHub:
     def request(self, path, params=None):
         url = f"{API_ROOT}{path}"
@@ -67,6 +74,8 @@ class GitHub:
                 context.load_verify_locations(cafile=str(system_bundle))
             return urlopen(request, timeout=60, context=context)
         except HTTPError as exc:
+            if exc.code == 404:
+                raise GitHubNotFound(f"GitHub could not find {path}.") from exc
             if exc.code in (403, 429):
                 reset = exc.headers.get("X-RateLimit-Reset")
                 detail = ""
@@ -88,6 +97,9 @@ class GitHub:
         page = 1
         while True:
             batch = self.get(path, **params, per_page=100, page=page)
+            if page == 1 and path.endswith("/commits") and "sha" in params and batch:
+                # Keep later pages on the same history if the branch advances.
+                params["sha"] = batch[0]["sha"]
             yield from batch
             if len(batch) < 100:
                 return
@@ -154,10 +166,11 @@ def initialize(repository, start, end, output_root=PROJECT_ROOT, template=None, 
     if metadata.get("private"):
         raise InitializationError("Only public repositories are supported.")
     branch = metadata["default_branch"]
-    commits = api.get(f"{base}/commits", sha=branch, until=timestamp(start), per_page=1)
-    if not commits:
+    baseline = next((item for item in first_parents(api, repository, branch)
+                     if parse_date(item["commit"]["committer"]["date"]) <= start), None)
+    if baseline is None:
         raise InitializationError("No commit exists on the default branch at or before the start date.")
-    sha = commits[0]["sha"]
+    sha = baseline["sha"]
     output_root = Path(output_root).resolve()
     output_root.mkdir(parents=True, exist_ok=True)
     index = 1
@@ -202,14 +215,22 @@ def main(argv=None):
     init.add_argument("repository", help="OWNER/REPO or a GitHub HTTPS URL")
     init.add_argument("--start", required=True, help="UTC date or ISO timestamp (inclusive)")
     init.add_argument("--end", required=True, help="Replay end date or ISO timestamp")
+    replay = commands.add_parser("next", help="Replay one first-parent commit")
+    replay.add_argument("workspace", type=Path)
     args = parser.parse_args(argv)
     try:
+        if args.command == "next":
+            from .replay import advance
+            result = advance(args.workspace)
+            print(f"Replayed {result} in {args.workspace}." if result else "Replay complete.")
+            return 0
         workspace = initialize(args.repository, args.start, args.end)
     except (InitializationError, ValueError, OSError, tarfile.TarError) as exc:
-        print(f"Initialization failed: {exc}", file=sys.stderr)
+        print(f"{args.command} failed: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
-        print("Initialization cancelled; incomplete workspace removed.", file=sys.stderr)
+        print(f"{args.command} cancelled.", file=sys.stderr)
         return 130
-    print(f"Created {workspace} with an initial local commit.")
+    print(f"Initialization complete. Created {workspace} with an initial local commit.")
+    print(f"python3 -m replayMechanism next {shlex.quote(str(workspace))}")
     return 0
