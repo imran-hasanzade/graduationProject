@@ -1,10 +1,14 @@
 import base64
 import json
+import os
 from pathlib import Path
+import sys
 import tempfile
+from textwrap import dedent
 import unittest
+from unittest.mock import patch
 
-from replayMechanism.initialize import InitializationError, initialize, run_git
+from replayMechanism.initialize import GitHubNotFound, InitializationError, initialize, run_git
 from replayMechanism.replay import advance
 
 
@@ -61,13 +65,33 @@ class ReplayTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
-        template = root / "template"
-        template.mkdir()
+        self.codex = root / "codex"
+        self.set_agent("import sys; sys.stdin.read()")
+        self.enterContext(patch.dict(os.environ, {"PATH": str(root) + os.pathsep + os.environ["PATH"]}))
         self.api = ReplayAPI()
         self.ws = initialize("test/project", "2024-01-02T18:00Z", "2024-01-04T12:00Z",
-                             root, template, self.api)
+                             root, api=self.api)
+
+    def set_agent(self, script):
+        self.codex.write_text(f"#!{sys.executable}\n" + dedent(script))
+        self.codex.chmod(0o755)
 
     def test_first_parent_context_and_exhaustion(self):
+        self.set_agent("""
+            from pathlib import Path
+            import subprocess
+            import sys
+
+            assert sys.argv[1:] == ["exec", "-m", "gpt-5.6-luna", "--sandbox", "workspace-write", "-"]
+            prompt = sys.stdin.read()
+            assert "knowledge-base/AGENTS.md" in prompt and "Upstream merge" in prompt
+            assert "github-data/merge.json" in prompt and Path("github-data/merge.json").is_file()
+            changed = subprocess.check_output(["git", "diff", "--cached", "--name-only", "--", "repository/"])
+            assert changed.splitlines() == [b"repository/bin", b"repository/old.txt"]
+            topic = Path("knowledge-base/Git/fileModes.md")
+            topic.parent.mkdir()
+            topic.write_text("Preserve the executable bit when copying scripts.")
+        """)
         self.assertEqual(advance(self.ws, self.api), "merge")
         self.assertFalse((self.ws / "repository/old.txt").exists())
         binary = self.ws / "repository/bin"
@@ -77,7 +101,17 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual([c["body"] for c in ctx["pull_requests"][0]["comments"]], ["See #2"])
         self.assertEqual(ctx["issues"][0]["comments"][0]["body"], "How to reproduce")
         self.assertEqual(run_git(self.ws, "log", "-1", "--format=%B"), "Upstream merge")
+        topic = "knowledge-base/Git/fileModes.md"
+        self.assertIn("executable bit", run_git(self.ws, "show", f"HEAD:{topic}"))
+        self.set_agent("""
+            import sys
+            prompt = sys.stdin.read()
+            assert "Upstream empty" in prompt and "no linked PR or issue" in prompt
+            assert "github-data/merge.json" not in prompt
+        """)
         self.assertEqual(advance(self.ws, self.api), "empty")
+        self.assertEqual(run_git(self.ws, "diff", "HEAD^", "HEAD", "--", "knowledge-base"), "")
+        self.set_agent("raise SystemExit(99)")
         self.assertIsNone(advance(self.ws, self.api))
         self.assertEqual(run_git(self.ws, "rev-list", "--count", "HEAD"), "3")
         self.assertEqual(run_git(self.ws, "status", "--porcelain"), "")
@@ -109,6 +143,55 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual({(issue["repository"], issue["number"]) for issue in ctx["issues"]},
                          {("test/project", 2), ("other/repo", 8)})
         self.assertEqual(ctx["pull_requests"][0]["reviews"][0]["body"], "See other/repo#8")
+
+    def test_issue_in_commit_message_without_a_pull_request(self):
+        self.api.history[2]["commit"]["message"] = "Fixes #2"
+        pages, get = self.api.pages, self.api.get
+
+        def issue_only(path, **params):
+            if path.endswith("/pulls/2"):
+                raise GitHubNotFound(path)
+            return get(path, **params)
+
+        self.api.pages = lambda path, **params: [] if path.endswith("/merge/pulls") else pages(path, **params)
+        self.api.get = issue_only
+        self.set_agent("""
+            import json
+            from pathlib import Path
+            import sys
+            assert "github-data/merge.json" in sys.stdin.read()
+            context = json.loads(Path("github-data/merge.json").read_text())
+            assert context["pull_requests"] == []
+            assert context["issues"][0]["number"] == 2
+        """)
+        self.assertEqual(advance(self.ws, self.api), "merge")
+
+    def test_agent_failure_discards_partial_findings_and_allows_retry(self):
+        self.set_agent("""
+            from pathlib import Path
+            topic = Path("knowledge-base/Git/fileModes.md")
+            topic.parent.mkdir()
+            topic.write_text("partial note")
+            raise SystemExit(7)
+        """)
+        head = run_git(self.ws, "rev-parse", "HEAD")
+        with self.assertRaisesRegex(InitializationError, "Codex exited with status 7"):
+            advance(self.ws, self.api)
+        self.assertEqual(run_git(self.ws, "rev-parse", "HEAD"), head)
+        self.assertEqual(run_git(self.ws, "status", "--porcelain"), "")
+        self.assertFalse((self.ws / "knowledge-base/Git/fileModes.md").exists())
+        self.set_agent("import sys; sys.stdin.read()")
+        self.assertEqual(advance(self.ws, self.api), "merge")
+
+    def test_agent_edit_to_source_discards_iteration(self):
+        self.set_agent("""
+            from pathlib import Path
+            Path("repository/bin").write_text("unexpected")
+        """)
+        with self.assertRaisesRegex(InitializationError, "repository/bin"):
+            advance(self.ws, self.api)
+        self.assertEqual(run_git(self.ws, "rev-list", "--count", "HEAD"), "1")
+        self.assertEqual(run_git(self.ws, "status", "--porcelain"), "")
 
     def test_failure_and_dirty_workspace_do_not_advance(self):
         self.api.fail_blob = True

@@ -1,11 +1,14 @@
 # Repository replay
 
-Requires Python 3.12+ and Git. No Python packages, GitHub account, or token are needed.
+Requires Python 3.12+ and Git. To replay commits, install the Codex CLI and sign in
+with access to `gpt-5.6-luna`. GitHub requests use public, unauthenticated access.
 Run from the project root:
 
 ```sh
 python3 -m replayMechanism init owner/repository --start 2026-11-20 --end 2026-11-23
 ```
+
+example: python3 -m replayMechanism init https://github.com/excalidraw/excalidraw --start 2026-11-20 --end 2026-11-23
 
 A repository can also be supplied as `https://github.com/owner/repository`.
 Dates mean midnight UTC; ISO timestamps with offsets are also accepted. The end
@@ -51,17 +54,23 @@ handles removals, renames, symlinks, and executable bits. It creates one local
 commit with the upstream message and records the upstream SHA in
 `replay-state.json`. Once the range is exhausted, it prints “Replay complete.”
 
-When a commit has a pull request, `github-data/<upstream-sha>.json` holds its
-title, description, conversation, reviews, inline review comments, and referenced
-issues with their descriptions and comments. Replay checks both GitHub’s commit
-association and explicit PR references in the commit message. It follows issue
+When a commit has a linked pull request or issue, `github-data/<upstream-sha>.json`
+holds the PR titles, descriptions, conversations, reviews, inline review comments,
+and any linked issues with their descriptions and comments. Replay checks GitHub’s
+commit association and explicit PR or issue references in the commit message. It also follows issue
 references such as `#42`, `owner/repo#42`, and GitHub issue URLs in the PR title,
 description, or discussion. The workspace accumulates these per-commit records.
 
-Start with a clean workspace. A replay prepares its files, context, and commit
-in a temporary Git worktree before advancing the workspace. A failed download
-can be retried by running the same command. Existing initialized workspaces can
-use `next` when their starting SHA lies on the saved branch’s first-parent chain.
+Start with a clean workspace. In a temporary Git worktree, replay stages the
+source changes and runs `codex exec -m gpt-5.6-luna`. Codex reads
+`knowledge-base/AGENTS.md`, inspects the staged diff, and uses the commit message
+and available GitHub context. It updates reusable notes under
+`knowledge-base/<technology>/<topic>.md`. Findings omit repository-specific
+references. A commit with no reusable lesson can finish without a note.
+
+After Codex succeeds, replay checks its edits and commits the source, context,
+notes, and replay state together. If the download or agent run fails, rerun
+`next` to retry the same upstream commit.
 
 ## Historical limitations
 
@@ -80,4 +89,4 @@ reset time. Submodule contents and Git LFS objects are not fetched separately.
 python3 -m unittest discover -s replayMechanism/tests -v
 ```
 
-Tests use a fake GitHub API and real local Git repositories.
+Tests use a fake GitHub API, a stand-in Codex executable, and real local Git repositories.

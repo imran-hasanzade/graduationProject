@@ -44,6 +44,8 @@ def collect_context(api, repository, commit):
         except GitHubNotFound:
             if (repo, number) in associated:
                 raise
+            # An explicit reference in the commit can name an issue instead of a PR.
+            issues.add((repo, number))
             continue
         if parse_date(item["created_at"]) > cutoff:
             continue
