@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graduation Project Progress — Prof. Cemal Yılmaz</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --border: #cbd5e1;
+    --border-light: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --navy: #0f294a;
+    --accent: #2563eb;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --green-border: #86efac;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --amber-border: #fcd34d;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --red-border: #fca5a5;
+    --purple: #6d28d9;
+    --purple-bg: #ede9fe;
+    --purple-border: #c4b5fd;
+    --radius: 16px;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;
+    font-size: 19px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+
+  /* Sticky Top Bar */
+  header.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(15, 41, 74, 0.97);
+    color: #fff;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(8px);
+  }
+
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0.7rem 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #f8fafc;
+    white-space: nowrap;
+  }
+
+  .brand span { color: #93c5fd; font-weight: 500; }
+
+  nav.nav-links {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  nav.nav-links a {
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 0.35rem 0.7rem;
+    border-radius: 7px;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  nav.nav-links a:hover,
+  nav.nav-links a.active {
+    background: rgba(255,255,255,0.18);
+    color: #ffffff;
+  }
+
+  .nav-controls {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .nav-btn {
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 7px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .nav-btn:hover { background: rgba(255,255,255,0.26); }
+
+  /* Layout */
+  main {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 1.8rem 1.4rem 4rem;
+  }
+
+  section.slide {
+    background: var(--surface);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 2.3rem 2.6rem;
+    margin-bottom: 1.8rem;
+    scroll-margin-top: 4.6rem;
+  }
+
+  section.slide.hero {
+    background: linear-gradient(135deg, #0f294a 0%, #1e3a5f 62%, #1d4ed8 100%);
+    color: #fff;
+    border: none;
+  }
+
+  section.slide.centerpiece {
+    border: 2.5px solid var(--accent);
+    box-shadow: 0 10px 30px rgba(37, 99, 235, 0.12);
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.55rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    flex-wrap: wrap;
+  }
+
+  .hero .eyebrow { color: #93c5fd; }
+
+  .time-pill {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+  }
+
+  .hero .time-pill {
+    background: rgba(255,255,255,0.14);
+    color: #dbeafe;
+    border-color: rgba(255,255,255,0.25);
+  }
+
+  h1 {
+    font-size: 1.95rem;
+    line-height: 1.22;
+    font-weight: 800;
+    margin-bottom: 0.75rem;
+  }
+
+  h2 {
+    font-size: 1.55rem;
+    line-height: 1.25;
+    color: var(--navy);
+    margin-bottom: 0.55rem;
+    font-weight: 800;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    color: var(--navy);
+    margin-bottom: 0.35rem;
+    font-weight: 700;
+  }
+
+  p.lead {
+    font-size: 1.04rem;
+    color: var(--text-muted);
+    margin-bottom: 1.2rem;
+    max-width: 72ch;
+  }
+
+  .hero p.lead { color: #e2e8f0; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.62rem;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+    vertical-align: middle;
+  }
+
+  .badge-observed { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .badge-unverified { background: var(--amber-bg); color: var(--amber); border-color: var(--amber-border); }
+  .badge-planned { background: var(--purple-bg); color: var(--purple); border-color: var(--purple-border); }
+  .badge-blocked { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+
+  /* Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+
+  /* Hero Compare */
+  .shift-card {
+    border-radius: 12px;
+    padding: 1.15rem 1.3rem;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  .shift-card.new {
+    background: rgba(220, 252, 231, 0.16);
+    border-color: rgba(134, 239, 172, 0.55);
+  }
+
+  .shift-label {
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #93c5fd;
+    margin-bottom: 0.35rem;
+  }
+
+  .shift-card.new .shift-label { color: #86efac; }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1.1rem;
+  }
+
+  .topic-pill {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.24);
+    color: #fff;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  /* Diagram */
+  .diagram-wrap {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    overflow-x: auto;
+    margin: 0.85rem 0 1.1rem;
+  }
+
+  svg { display: block; max-width: 100%; height: auto; }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.85em;
+    background: #e2e8f0;
+    color: #0f172a;
+    padding: 0.08rem 0.32rem;
+    border-radius: 4px;
+  }
+
+  .hero code { background: rgba(255,255,255,0.18); color: #fff; }
+
+  /* Before / After Centerpiece */
+  .step-strip {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .step-card {
+    border-radius: 12px;
+    padding: 1.1rem 1.3rem;
+    border: 1.5px solid var(--border);
+    background: var(--surface-alt);
+  }
+
+  .step-card.c1 { border-left: 5px solid #1d4ed8; }
+  .step-card.c2 { border-left: 5px solid var(--green); background: #f4fdf7; border-color: var(--green-border); }
+
+  .ba-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem;
+    margin: 0.9rem 0 1.25rem;
+  }
+
+  .ba-box {
+    border-radius: 12px;
+    padding: 1.2rem 1.35rem;
+    background: #fff;
+    border: 1.5px solid var(--border);
+  }
+
+  .ba-box.before { border-top: 5px solid #64748b; }
+  .ba-box.after { border-top: 5px solid var(--green); background: #f8fffb; border-color: var(--green-border); }
+
+  .ba-tag {
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.5rem;
+  }
+
+  .ba-box.before .ba-tag { color: #475569; }
+  .ba-box.after .ba-tag { color: var(--green); }
+
+  .added {
+    background: #bbf7d0;
+    color: #14532d;
+    padding: 0.08rem 0.28rem;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .file-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.65rem;
+  }
+
+  .chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--text-muted);
+  }
+
+  .chip.updated {
+    background: var(--green-bg);
+    color: var(--green);
+    border-color: var(--green-border);
+  }
+
+  /* Risk Spotlight */
+  .risk-box {
+    background: #fffbeb;
+    border: 1.5px solid var(--amber-border);
+    border-left: 6px solid var(--amber);
+    border-radius: 12px;
+    padding: 1.15rem 1.35rem;
+  }
+
+  /* KPI Cards */
+  .kpi {
+    background: var(--surface-alt);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 1.25rem 1rem;
+    text-align: center;
+  }
+
+  .kpi-num {
+    font-size: 2.15rem;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.1;
+  }
+
+  .kpi-label {
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-top: 0.35rem;
+    color: var(--text);
+  }
+
+  .kpi-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.2rem;
+  }
+
+  .info-card {
+    background: var(--surface-alt);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 1.15rem 1.3rem;
+  }
+
+  .info-card.white { background: #fff; border-color: var(--border); }
+
+  ul.clean { margin: 0.4rem 0 0 1.2rem; }
+  ul.clean li { margin-bottom: 0.4rem; font-size: 0.94rem; }
+
+  /* Optional Technical Evidence Drawer (NOT a main section) */
+  details.evidence-drawer {
+    margin-top: 1.5rem;
+    background: var(--surface);
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  details.evidence-drawer > summary {
+    padding: 1rem 1.5rem;
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: var(--navy);
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-alt);
+  }
+
+  details.evidence-drawer > summary::after {
+    content: "Open for Q&A ▾";
+    font-size: 0.8rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  details.evidence-drawer[open] > summary::after {
+    content: "Hide ▴";
+  }
+
+  .evidence-body {
+    padding: 1.5rem 1.75rem;
+    border-top: 1px solid var(--border-light);
+  }
+
+  /* Diff Box */
+  .diff-box {
+    background: #0b1220;
+    color: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.52;
+    margin: 0.75rem 0 1.25rem;
+  }
+
+  .diff-head {
+    background: #1e293b;
+    color: #93c5fd;
+    padding: 0.5rem 0.95rem;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .diff-lines { padding: 0.5rem 0; overflow-x: auto; }
+  .dl { padding: 0.06rem 0.95rem; white-space: pre-wrap; word-break: break-word; }
+  .dl.hunk { color: #93c5fd; background: rgba(37, 99, 235, 0.14); }
+  .dl.add { color: #bbf7d0; background: rgba(21, 128, 61, 0.28); }
+  .dl.del { color: #fecaca; background: rgba(185, 28, 28, 0.28); }
+  .dl.ctx { color: #94a3b8; }
+
+  /* Tabs inside Evidence Drawer */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.75rem 0;
+  }
+
+  .tab-btn {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.36rem 0.7rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .kb-doc {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.15rem 1.35rem;
+    font-size: 0.88rem;
+  }
+
+  .kb-doc h4 {
+    color: var(--navy);
+    font-size: 0.95rem;
+    margin: 0.8rem 0 0.25rem;
+    border-bottom: 1px solid var(--border-light);
+    padding-bottom: 0.15rem;
+  }
+
+  .kb-doc h4:first-child { margin-top: 0; }
+  .kb-doc p { margin-bottom: 0.5rem; }
+  .kb-doc ul, .kb-doc ol { margin: 0.3rem 0 0.6rem 1.25rem; }
+  .kb-doc li { margin-bottom: 0.22rem; }
+
+  footer {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    padding: 1.2rem 0 2rem;
+  }
+
+  @media (max-width: 860px) {
+    .grid-2, .grid-3, .step-strip, .ba-grid { grid-template-columns: 1fr; }
+    section.slide { padding: 1.5rem 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">Graduation Project <span>· Prof. Cemal Yılmaz</span></div>
+    <nav class="nav-links" id="topNav">
+      <a href="#improved">1. What We Improved</a>
+      <a href="#how-it-works">2. How It Works</a>
+      <a href="#before-after">3. Real Results: Before vs. After</a>
+      <a href="#next-steps">4. Results &amp; Next Steps</a>
+    </nav>
+    <div class="nav-controls">
+      <button class="nav-btn" id="prevBtn" title="Previous (Left Arrow)">← Prev</button>
+      <button class="nav-btn" id="nextBtn" title="Next (Right Arrow)">Next →</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- SECTION 1: WHAT WE IMPROVED -->
+  <section class="slide hero" id="improved">
+    <div class="eyebrow">
+      <span>1 · What We Improved</span>
+      <span class="time-pill">~30 seconds</span>
+    </div>
+    <h1>From Generic Coding Tips to an Evolving Project Knowledge Base</h1>
+    <p class="lead">
+      We preserved the existing commit-replay Time Machine and Codex AI agent, and redesigned the knowledge base so the agent builds a <strong>living, project-specific understanding</strong> across commits.
+    </p>
+    <p class="lead">
+      The knowledge base acts as the agent's long-term memory, allowing it to remember previous changes without repeatedly analyzing the entire repository history.
+    </p>
+
+    <div class="grid-2">
+      <div class="shift-card">
+        <div class="shift-label">Before</div>
+        <div style="font-size:0.96rem;">
+          Stored generic technology lessons (e.g., <code>React/useEffect.md</code>) stripped of project names, architecture, and commit history.
+        </div>
+      </div>
+      <div class="shift-card new">
+        <div class="shift-label">Now</div>
+        <div style="font-size:0.96rem;">
+          Maintains project-specific Markdown pages (<code>INDEX.md</code>, <code>PROJECT_OVERVIEW.md</code>, <code>HISTORY.md</code>, <code>components/*.md</code>) updated incrementally at each commit.
+        </div>
+      </div>
+    </div>
+
+    <div class="pill-row">
+      <span class="topic-pill">✓ Software Architecture</span>
+      <span class="topic-pill">✓ Core Components</span>
+      <span class="topic-pill">✓ Historical Changes &amp; Evidence</span>
+      <span class="topic-pill">✓ Cross-Component Impacts</span>
+      <span class="topic-pill">✓ Unverified Quality Risks</span>
+    </div>
+  </section>
+
+  <!-- SECTION 2: HOW IT WORKS -->
+  <section class="slide" id="how-it-works">
+    <div class="eyebrow">
+      <span>2 · How It Works</span>
+      <span class="time-pill">~30 seconds</span>
+    </div>
+    <h2>Commit-by-Commit Monitoring Flow</h2>
+    <p class="lead">
+      At each historical commit, the agent examines the actual code diff, relevant GitHub PR/issue context, and existing knowledge-base pages. It uses this information to update its understanding of the project. The replay also validates knowledge-base edits and rejects unauthorized file changes.
+    </p>
+
+    <div class="diagram-wrap">
+      <svg viewBox="0 0 1000 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Historical Commit to Updated Knowledge Base flow">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrow-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+          </marker>
+        </defs>
+
+        <!-- Step 1 -->
+        <rect x="12" y="24" width="206" height="106" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.2"/>
+        <text x="115" y="62" text-anchor="middle" fill="#0f294a" font-size="16" font-weight="800">Historical Commit</text>
+        <text x="115" y="88" text-anchor="middle" fill="#475569" font-size="12.5">Code diff + PR/issue</text>
+        <text x="115" y="108" text-anchor="middle" fill="#475569" font-size="12.5">context at commit time</text>
+
+        <line x1="218" y1="77" x2="262" y2="77" stroke="#2563eb" stroke-width="3" marker-end="url(#arrow)"/>
+
+        <!-- Step 2 -->
+        <rect x="266" y="24" width="206" height="106" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2.2"/>
+        <text x="369" y="62" text-anchor="middle" fill="#1d4ed8" font-size="16" font-weight="800">Time Machine</text>
+        <text x="369" y="88" text-anchor="middle" fill="#334155" font-size="12.5">Replays one commit</text>
+        <text x="369" y="108" text-anchor="middle" fill="#334155" font-size="12.5">&amp; enforces write limits</text>
+
+        <line x1="472" y1="77" x2="516" y2="77" stroke="#2563eb" stroke-width="3" marker-end="url(#arrow)"/>
+
+        <!-- Step 3 -->
+        <rect x="520" y="24" width="206" height="106" rx="14" fill="#f8fafc" stroke="#0f294a" stroke-width="2.2"/>
+        <text x="623" y="62" text-anchor="middle" fill="#0f294a" font-size="16" font-weight="800">Codex AI</text>
+        <text x="623" y="88" text-anchor="middle" fill="#334155" font-size="12.5">Reads prior KB, diff,</text>
+        <text x="623" y="108" text-anchor="middle" fill="#334155" font-size="12.5">&amp; GitHub discussions</text>
+
+        <line x1="726" y1="77" x2="770" y2="77" stroke="#15803d" stroke-width="3" marker-end="url(#arrow-g)"/>
+
+        <!-- Step 4 -->
+        <rect x="774" y="24" width="214" height="106" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="2.2"/>
+        <text x="881" y="62" text-anchor="middle" fill="#15803d" font-size="16" font-weight="800">Updated KB</text>
+        <text x="881" y="88" text-anchor="middle" fill="#166534" font-size="12.5">INDEX · OVERVIEW</text>
+        <text x="881" y="108" text-anchor="middle" fill="#166534" font-size="12.5">HISTORY · components/</text>
+
+        <!-- Incremental Loop -->
+        <path d="M 881 130 L 881 182 L 623 182 L 623 135" fill="none" stroke="#15803d" stroke-width="2.2" stroke-dasharray="7,5" marker-end="url(#arrow-g)"/>
+        <rect x="646" y="167" width="212" height="28" rx="7" fill="#dcfce7" stroke="#86efac"/>
+        <text x="752" y="185" text-anchor="middle" fill="#15803d" font-size="12" font-weight="700">Next commit builds on prior KB</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- SECTION 3: REAL RESULTS — BEFORE VS. AFTER (MAIN CENTERPIECE) -->
+  <section class="slide centerpiece" id="before-after">
+    <div class="eyebrow">
+      <span>3 · Real Results: Before vs. After (<code>pallets/itsdangerous</code>)</span>
+      <span class="time-pill">~90 seconds · Main Highlight</span>
+    </div>
+    <h2>Incremental Knowledge-Base Evolution on a Real Repository</h2>
+    <p class="lead">
+      We tested the system on real historical commits from <code>pallets/itsdangerous</code>. The agent built the project documentation on Commit 1, then preserved it and made surgical updates on Commit 2.
+    </p>
+
+    <!-- Two Commit Steps -->
+    <div class="step-strip">
+      <div class="step-card c1">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.35rem;">
+          <strong style="color:#1d4ed8;">Commit 1 · <code>4dffa196</code></strong>
+          <span class="badge badge-observed">7 KB files created</span>
+        </div>
+        <div style="font-size:0.93rem;">
+          <em>Drop Python 3.8 &amp; 3.9 (PR #405)</em><br>
+          Created <code>INDEX.md</code>, <code>PROJECT_OVERVIEW.md</code>, <code>HISTORY.md</code>, and 4 component pages (<code>signing</code>, <code>serialization</code>, <code>timed-signing</code>, <code>encoding-and-errors</code>).
+        </div>
+      </div>
+      <div class="step-card c2">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.35rem;">
+          <strong style="color:var(--green);">Commit 2 · <code>31f46a34</code></strong>
+          <span class="badge badge-observed">Only 2 KB files updated</span>
+        </div>
+        <div style="font-size:0.93rem;">
+          <em>Remove deprecated <code>__version__</code> (PR #406)</em><br>
+          Preserved all previous knowledge. Updated <strong>only</strong> <code>HISTORY.md</code> and <code>PROJECT_OVERVIEW.md</code>; left <code>INDEX.md</code> and all 4 component pages untouched.
+        </div>
+      </div>
+    </div>
+
+    <!-- Visual Before vs After Comparison -->
+    <div class="ba-grid">
+      <div class="ba-box before">
+        <div class="ba-tag">Before · After Commit 1 (<code>4dffa196</code>)</div>
+        <p style="font-size:0.94rem; margin-bottom:0.6rem;">
+          <strong><code>PROJECT_OVERVIEW.md</code>:</strong><br>
+          “…exports <code>Signer</code>, <code>Serializer</code>, timed variants, URL-safe variants, encoding helpers, and the exception hierarchy from <code>src/itsdangerous/__init__.py</code>.”
+        </p>
+        <p style="font-size:0.9rem; color:var(--text-muted);">
+          <strong><code>HISTORY.md</code>:</strong> 1 entry (<code>4dffa196</code> — Python 3.8/3.9 drop).
+        </p>
+        <div class="file-chips">
+          <span class="chip">INDEX.md</span>
+          <span class="chip">PROJECT_OVERVIEW.md</span>
+          <span class="chip">HISTORY.md</span>
+          <span class="chip">4 components/*.md</span>
+        </div>
+      </div>
+
+      <div class="ba-box after">
+        <div class="ba-tag">After · Commit 2 (<code>31f46a34</code>)</div>
+        <p style="font-size:0.94rem; margin-bottom:0.6rem;">
+          <strong><code>PROJECT_OVERVIEW.md</code> (+1 line edit):</strong><br>
+          “…and the exception hierarchy from <code>src/itsdangerous/__init__.py</code><span class="added">; it no longer provides the previously deprecated dynamic <code>itsdangerous.__version__</code> attribute</span>.”
+        </p>
+        <p style="font-size:0.9rem; color:#14532d;">
+          <strong><code>HISTORY.md</code> (+6 lines):</strong> Prepended <code>31f46a34</code>; preserved <code>4dffa196</code> verbatim.
+        </p>
+        <div class="file-chips">
+          <span class="chip updated">✓ HISTORY.md (+6)</span>
+          <span class="chip updated">✓ PROJECT_OVERVIEW.md (±1)</span>
+          <span class="chip">INDEX.md (untouched)</span>
+          <span class="chip">4 components/*.md (untouched)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unverified Compatibility Risk -->
+    <div class="risk-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.4rem;">
+        <strong style="color:var(--amber); font-size:1rem;">AI-Flagged Risk on Commit <code>31f46a34</code></strong>
+        <span class="badge badge-unverified">[UNVERIFIED] Hypothesis · Not a Confirmed Bug</span>
+      </div>
+      <p style="font-size:0.95rem; margin-bottom:0.45rem;">
+        “Downstream code that still reads <code>itsdangerous.__version__</code> may fail with <code>AttributeError</code> after upgrading, although the API removal was previously deprecated and is explicitly recorded in the release changes.”
+      </p>
+      <p style="font-size:0.86rem; color:#78350f;">
+        <strong>Key takeaway:</strong> Removing <code>__version__</code> was intentional and previously deprecated. The agent flagged a potential compatibility risk for external projects—and properly labeled it <code>[UNVERIFIED]</code> rather than claiming a bug in ItsDangerous.
+      </p>
+    </div>
+  </section>
+
+  <!-- SECTION 4: RESULTS & NEXT STEPS -->
+  <section class="slide" id="next-steps">
+    <div class="eyebrow">
+      <span>4 · Results &amp; Next Steps</span>
+      <span class="time-pill">~30 seconds</span>
+    </div>
+    <h2>Verified Progress, Current Limit &amp; Roadmap</h2>
+
+    <div class="grid-3" style="margin:1rem 0 1.25rem;">
+      <div class="kpi">
+        <div class="kpi-num" style="color:var(--green);">2 / 2</div>
+        <div class="kpi-label">Real Codex Runs Succeeded</div>
+        <div class="kpi-sub"><code>4dffa196</code> &amp; <code>31f46a34</code> passed on 1st try</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num" style="color:var(--green);">13 / 13</div>
+        <div class="kpi-label">Automated Tests Passing</div>
+        <div class="kpi-sub">Incremental evolution &amp; guardrail checks</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num">70,268</div>
+        <div class="kpi-label">Total Tokens Used</div>
+        <div class="kpi-sub">50,603 (C1) + 19,665 (C2)</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="info-card" style="border-left:5px solid var(--red);">
+        <h3>Current Limitation Observed</h3>
+        <ul class="clean">
+          <li><strong>Commit 3 (<code>73ad98e</code>) stopped by GitHub API rate limit</strong> (60 unauthenticated requests/hour). The workspace stayed clean and retryable.</li>
+          <li><strong>Full historical isolation is not yet proven</strong> (e.g., LLM pretraining memory and edited GitHub discussions).</li>
+        </ul>
+      </div>
+      <div class="info-card white" style="border-left:5px solid var(--purple);">
+        <h3>Next Steps <span class="badge badge-planned">Planned</span></h3>
+        <ul class="clean">
+          <li>Add optional GitHub token support to run longer multi-commit sequences without rate limits.</li>
+          <li>Strengthen historical isolation and evaluate knowledge-base accuracy across more repositories.</li>
+          <li>Build a verification step to confirm or dismiss <code>[UNVERIFIED]</code> risks automatically.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- OPTIONAL TECHNICAL EVIDENCE DRAWER (FOR Q&A ONLY) -->
+  <details class="evidence-drawer">
+    <summary>Technical Evidence (Optional — Real Git Diffs &amp; Generated Markdown Files for Q&amp;A)</summary>
+    <div class="evidence-body">
+
+      <h3>1. Exact Knowledge-Base Git Diff (Commit 1 → Commit 2)</h3>
+      <div class="diff-box">
+        <div class="diff-head">
+          <span>git diff HEAD~1 HEAD -- knowledge-base/</span>
+          <span>2 files changed · +7 / -1 lines</span>
+        </div>
+        <div class="diff-lines">
+          <div class="dl hunk">diff --git a/knowledge-base/HISTORY.md b/knowledge-base/HISTORY.md</div>
+          <div class="dl add">+## `31f46a34` — 2025-05-28</div>
+          <div class="dl add">+- **What Changed**: Removed the deprecated dynamic `itsdangerous.__version__` attribute and its warning/metadata lookup implementation from `src/itsdangerous/__init__.py`. `CHANGES.rst` records the removal for the unreleased 2.3.0 version.</div>
+          <div class="dl add">+- **Why (Evidence-Backed)**: The commit message says “remove previously deprecated code.” PR #406 identifies `__version__` as the removed API and directs users toward feature detection or `importlib.metadata.version` instead.</div>
+          <div class="dl add">+- **Cross-Component Impact**: This changes the package entry point and public API surface; the signing, serialization, timed-signing, URL-safe, encoding, and exception implementations are unchanged. Consumers that need the distribution version must use the documented replacement rather than `itsdangerous.__version__`.</div>
+          <div class="dl add">+- **Potential Risks (`[UNVERIFIED]`)**: Downstream code that still reads `itsdangerous.__version__` may fail with `AttributeError` after upgrading, although the API removal was previously deprecated and is explicitly recorded in the release changes.</div>
+          <div class="dl ctx"> ## `4dffa196` — 2025-05-28   (preserved untouched)</div>
+          <div class="dl ctx">&nbsp;</div>
+          <div class="dl hunk">diff --git a/knowledge-base/PROJECT_OVERVIEW.md b/knowledge-base/PROJECT_OVERVIEW.md</div>
+          <div class="dl del">-... and the exception hierarchy from `src/itsdangerous/__init__.py`.</div>
+          <div class="dl add">+... and the exception hierarchy from `src/itsdangerous/__init__.py`; it no longer provides the previously deprecated dynamic `itsdangerous.__version__` attribute.</div>
+        </div>
+      </div>
+
+      <h3>2. Verbatim Knowledge-Base Files from <code>agentWorkspace-1</code></h3>
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="ev-overview">PROJECT_OVERVIEW.md</button>
+        <button class="tab-btn" data-tab="ev-history">HISTORY.md</button>
+        <button class="tab-btn" data-tab="ev-index">INDEX.md</button>
+        <button class="tab-btn" data-tab="ev-signing">components/signing.md</button>
+        <button class="tab-btn" data-tab="ev-serialization">components/serialization.md</button>
+        <button class="tab-btn" data-tab="ev-timed">components/timed-signing.md</button>
+        <button class="tab-btn" data-tab="ev-encoding">components/encoding-and-errors.md</button>
+      </div>
+
+      <div class="tab-panel active kb-doc" id="ev-overview">
+        <h4>What the Software Does</h4>
+        <p>ItsDangerous provides helpers for passing data through untrusted environments while detecting tampering. Values can be signed directly, serialized before signing, made URL-safe, and optionally timestamped so consumers can enforce an age limit. The public package exports <code>Signer</code>, <code>Serializer</code>, timed variants, URL-safe variants, encoding helpers, and the exception hierarchy from <code>src/itsdangerous/__init__.py</code>; it no longer provides the previously deprecated dynamic <code>itsdangerous.__version__</code> attribute.</p>
+        <p>The package is version <code>2.3.0.dev</code> at this commit and declares Python <code>&gt;=3.10</code> in <code>repository/pyproject.toml</code>.</p>
+        <h4>Architecture and Design</h4>
+        <ol>
+          <li><code>encoding.py</code> converts text to bytes, provides URL-safe base64, and encodes integers used by timestamps.</li>
+          <li><code>signer.py</code> derives a key from a secret key and salt, signs bytes with a configurable algorithm (HMAC by default), and verifies against the newest-to-oldest configured keys.</li>
+          <li><code>serializer.py</code> turns application objects into payload bytes/text, signs them through a <code>Signer</code>, and reverses the process after verification.</li>
+          <li><code>timed.py</code> extends signing with a base64-encoded timestamp and optional <code>max_age</code> validation; <code>TimedSerializer</code> uses that signer.</li>
+          <li><code>url_safe.py</code> wraps serialization with compact JSON, optional zlib compression, and URL-safe base64; timed URL-safe serialization combines this with <code>TimedSerializer</code>.</li>
+        </ol>
+        <p><code>exc.py</code> defines the errors used to distinguish invalid signatures, malformed payloads, invalid time signatures, and expiration. <code>__init__.py</code> re-exports the public API.</p>
+        <h4>Main Components</h4>
+        <p>Signing is the security boundary for integrity. Serialization supplies the object/payload boundary above it, while URL-safe and timed variants compose those primitives for transport and expiration use cases. Tests are organized by the same public areas under <code>repository/tests/test_itsdangerous/</code>.</p>
+        <h4>Potential Inconsistencies and Quality Risks (<code>[UNVERIFIED]</code>)</h4>
+        <p>None noted from the evidence available at this commit.</p>
+      </div>
+
+      <div class="tab-panel kb-doc" id="ev-history">
+        <h4><code>31f46a34</code> — 2025-05-28</h4>
+        <ul>
+          <li><strong>What Changed:</strong> Removed the deprecated dynamic <code>itsdangerous.__version__</code> attribute and its warning/metadata lookup implementation from <code>src/itsdangerous/__init__.py</code>. <code>CHANGES.rst</code> records the removal for the unreleased 2.3.0 version.</li>
+          <li><strong>Why (Evidence-Backed):</strong> The commit message says “remove previously deprecated code.” PR #406 identifies <code>__version__</code> as the removed API and directs users toward feature detection or <code>importlib.metadata.version</code> instead.</li>
+          <li><strong>Cross-Component Impact:</strong> This changes the package entry point and public API surface; the signing, serialization, timed-signing, URL-safe, encoding, and exception implementations are unchanged. Consumers that need the distribution version must use the documented replacement rather than <code>itsdangerous.__version__</code>.</li>
+          <li><strong>Potential Risks (<code>[UNVERIFIED]</code>):</strong> Downstream code that still reads <code>itsdangerous.__version__</code> may fail with <code>AttributeError</code> after upgrading, although the API removal was previously deprecated and is explicitly recorded in the release changes.</li>
+        </ul>
+        <h4><code>4dffa196</code> — 2025-05-28</h4>
+        <ul>
+          <li><strong>What Changed:</strong> Dropped Python 3.8 and 3.9 from the supported range. <code>pyproject.toml</code> now requires Python <code>&gt;=3.10</code>, mypy and Pyright target 3.10, tox and GitHub Actions test 3.10–3.13 plus PyPy 3.11, and the conditional <code>pre-commit-uv</code> dependency is unconditional. Serializer type declarations and their test helper use the Python 3.10 union syntax (<code>str | bytes</code>). The uv lockfile was regenerated for the narrower Python range, and <code>CHANGES.rst</code> records the removal.</li>
+          <li><strong>Why (Evidence-Backed):</strong> The commit message says “drop end of life python versions.” PR #405 states that releases support Python versions not within six months of end of life and links the project’s version policy.</li>
+          <li><strong>Cross-Component Impact:</strong> This is primarily a packaging and development-support change. Runtime signing, serialization, timed, URL-safe, encoding, and exception behavior is otherwise unchanged by the staged source diff.</li>
+          <li><strong>Potential Risks (<code>[UNVERIFIED]</code>):</strong> None noted from the available source, discussion, and commit metadata.</li>
+        </ul>
+      </div>
+
+      <div class="tab-panel kb-doc" id="ev-index">
+        <h4>Core Pages</h4>
+        <ul>
+          <li><strong>Project Overview</strong> (<code>PROJECT_OVERVIEW.md</code>) — What the software does, its architecture and design, and system-level <code>[UNVERIFIED]</code> risks.</li>
+          <li><strong>Commit History</strong> (<code>HISTORY.md</code>) — Chronological record of analyzed commits, evidence-backed rationales, and cross-component impacts.</li>
+        </ul>
+        <h4>Components</h4>
+        <ul>
+          <li><strong>Signing</strong> (<code>components/signing.md</code>) — HMAC-based signing, key derivation, verification, and key rotation.</li>
+          <li><strong>Serialization</strong> (<code>components/serialization.md</code>) — serializer interfaces, payload loading/dumping, and URL-safe formats.</li>
+          <li><strong>Timed signing</strong> (<code>components/timed-signing.md</code>) — timestamped signatures, expiration checks, and timed serializers.</li>
+          <li><strong>Encoding and errors</strong> (<code>components/encoding-and-errors.md</code>) — byte/text conversion, URL-safe base64, integer timestamps, and exception types.</li>
+        </ul>
+      </div>
+
+      <div class="tab-panel kb-doc" id="ev-signing">
+        <h4>Responsibility</h4>
+        <p><code>repository/src/itsdangerous/signer.py</code> signs byte or text values and verifies that they have not changed. Default algorithm is HMAC with lazily resolved SHA-1.</p>
+        <h4>Key Files and Entry Points</h4>
+        <ul>
+          <li><code>Signer</code>: derives keys, creates signed values, verifies signatures, and raises <code>BadSignature</code>.</li>
+          <li><code>SigningAlgorithm</code>, <code>HMACAlgorithm</code>, and <code>NoneAlgorithm</code>: algorithm extension points.</li>
+          <li><code>_make_keys_list</code>: normalizes secret keys oldest-to-newest for rotation.</li>
+        </ul>
+        <h4>Notable Change &amp; Risks</h4>
+        <p>No signing behavior changed. Potential risks (<code>[UNVERIFIED]</code>): None noted.</p>
+      </div>
+
+      <div class="tab-panel kb-doc" id="ev-serialization">
+        <h4>Responsibility</h4>
+        <p><code>repository/src/itsdangerous/serializer.py</code> converts application objects to payloads, signs them via <code>Signer</code>, and decodes after verification. <code>url_safe.py</code> adds compact JSON, optional zlib compression, and URL-safe base64.</p>
+        <h4>Notable Change &amp; Risks</h4>
+        <p><code>serializer.py</code> and its test helper switched <code>typing.Union[str, bytes]</code> to <code>str | bytes</code>. No wire-format behavior changed. Potential risks (<code>[UNVERIFIED]</code>): None noted.</p>
+      </div>
+
+      <div class="tab-panel kb-doc" id="ev-timed">
+        <h4>Responsibility</h4>
+        <p><code>repository/src/itsdangerous/timed.py</code> adds a base64 timestamp via <code>TimestampSigner</code> and enforces optional <code>max_age</code> expiration via <code>SignatureExpired</code>. <code>TimedSerializer</code> uses <code>TimestampSigner</code> by default.</p>
+        <h4>Notable Change &amp; Risks</h4>
+        <p>No timed-signing behavior changed. Potential risks (<code>[UNVERIFIED]</code>): None noted.</p>
+      </div>
+
+      <div class="tab-panel kb-doc" id="ev-encoding">
+        <h4>Responsibility</h4>
+        <p><code>repository/src/itsdangerous/encoding.py</code> provides <code>want_bytes</code>, URL-safe base64 helpers, and big-endian integer timestamp encoding. <code>exc.py</code> defines <code>BadData</code>, <code>BadSignature</code>, <code>BadTimeSignature</code>, <code>SignatureExpired</code>, <code>BadHeader</code>, and <code>BadPayload</code>.</p>
+        <h4>Notable Change &amp; Risks</h4>
+        <p>No encoding or exception behavior changed. Lockfile regenerated for Python <code>&gt;=3.10</code>. Potential risks (<code>[UNVERIFIED]</code>): None noted.</p>
+      </div>
+
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-top:1rem;">
+        <strong>Verification notes:</strong> Targeted future-reference scan for post-window commits/PRs (<code>73ad98e</code>, <code>8953020</code>, <code>672971d</code>, <code>#407</code>, <code>#408</code>, <code>svg</code>, <code>logo</code>, <code>slsa</code>) returned <strong>0 matches</strong> (does not prove complete historical isolation). Token counts (50,603 vs. 19,665) reflect different commit scopes and do not prove a general optimization percentage.
+      </p>
+    </div>
+  </details>
+
+</main>
+
+<footer>
+  Graduation Project Weekly Showcase · Offline HTML · Verified results from <code>agentWorkspace-1</code> (<code>pallets/itsdangerous</code>)
+</footer>
+
+<script>
+  (function () {
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tabPanels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = document.getElementById(btn.dataset.tab);
+        if (target) target.classList.add('active');
+      });
+    });
+
+    const sections = Array.from(document.querySelectorAll('section.slide'));
+    const navLinks = Array.from(document.querySelectorAll('#topNav a'));
+    let currentIdx = 0;
+
+    function setActive(idx) {
+      currentIdx = Math.max(0, Math.min(sections.length - 1, idx));
+      const id = sections[currentIdx].id;
+      navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+    }
+
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const idx = sections.indexOf(entry.target);
+          if (idx !== -1) setActive(idx);
+        }
+      });
+    }, { rootMargin: '-25% 0px -60% 0px', threshold: 0.05 });
+
+    sections.forEach(sec => observer.observe(sec));
+    setActive(0);
+
+    function goTo(idx) {
+      const clamped = Math.max(0, Math.min(sections.length - 1, idx));
+      setActive(clamped);
+      sections[clamped].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => goTo(currentIdx - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => goTo(currentIdx + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        e.preventDefault();
+        goTo(currentIdx + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        goTo(currentIdx - 1);
+      }
+    });
+  })();
+</script>
+</body>
+</html>
