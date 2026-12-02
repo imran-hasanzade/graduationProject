@@ -91,7 +91,7 @@ def require_clean(workspace):
         raise InitializationError("Commit or move local changes before replaying.")
 
 
-def analyze_commit(worktree, message, context_file):
+def analyze_commit(worktree, message, context_file, log):
     instructions = worktree / "knowledge-base/AGENTS.md"
     if not instructions.is_file() or not instructions.read_bytes().strip():
         raise InitializationError("Missing or empty knowledge-base/AGENTS.md. Run init to create a new workspace.")
@@ -109,6 +109,7 @@ def analyze_commit(worktree, message, context_file):
         subprocess.run(
             ["codex", "exec", "-m", "gpt-5.6-luna", "--sandbox", "workspace-write", "-"],
             cwd=worktree, input=prompt, text=True, encoding="utf-8", check=True,
+            stdout=log, stderr=subprocess.STDOUT,
         )
     except FileNotFoundError as exc:
         raise InitializationError("Replay requires the Codex CLI. Install it and retry next.") from exc
@@ -120,6 +121,7 @@ def stage_findings(worktree, prepared_tree):
     run_git(worktree, "add", "--all", "--force")
     changed = run_git(worktree, "diff", "--cached", "--name-status", "--no-renames", "-z", prepared_tree)
     fields = changed.split("\0")
+    notes = []
     for status, name in zip(fields[::2], fields[1::2]):
         path = Path(name)
         target = worktree / path
@@ -127,9 +129,11 @@ def stage_findings(worktree, prepared_tree):
                 or path.parts[0] != "knowledge-base" or path.suffix != ".md"
                 or target.is_symlink() or not target.is_file()):
             raise InitializationError(f"Codex changed a file outside the allowed topic notes: {name}")
+        notes.append(path.relative_to("knowledge-base").as_posix())
+    return notes
 
 
-def advance(workspace, api=None):
+def advance(workspace, api=None, *, report=None):
     workspace = Path(workspace).resolve()
     if workspace != Path(run_git(workspace, "rev-parse", "--show-toplevel")).resolve():
         raise InitializationError("Pass the root of the initialized agent workspace.")
@@ -146,10 +150,13 @@ def advance(workspace, api=None):
         return None
     parent, commit = pair
     sha = commit["sha"]
+    if report:
+        report(f"Analyzing {sha[:7]}…")
     context = collect_context(api, repo, commit)
     with tempfile.TemporaryDirectory() as tmp:
         staged = Path(tmp) / "step"
         run_git(workspace, "worktree", "add", "--detach", str(staged), head)
+        log_path = None
         try:
             copy_changes(api, f"/repos/{repo}", staged / "repository",
                          parent["commit"]["tree"]["sha"], commit["commit"]["tree"]["sha"])
@@ -168,10 +175,17 @@ def advance(workspace, api=None):
             write_json(staged / "replay-state.json", state)
             run_git(staged, "add", "--all", "--force")
             prepared_tree = run_git(staged, "write-tree")
-            analyze_commit(staged, commit["commit"]["message"], context_file)
+            git_dir = Path(run_git(workspace, "rev-parse", "--path-format=absolute", "--git-common-dir"))
+            log_dir = git_dir / "replay-logs"
+            log_dir.mkdir(exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                dir=log_dir, prefix=f"{sha[:7]}-", suffix=".log", delete=False,
+            ) as log:
+                log_path = log.name
+                analyze_commit(staged, commit["commit"]["message"], context_file, log)
             if run_git(staged, "rev-parse", "HEAD") != head:
                 raise InitializationError("Codex changed the replay history. Retry next.")
-            stage_findings(staged, prepared_tree)
+            notes = stage_findings(staged, prepared_tree)
             run_git(staged, "-c", "user.name=Repository Replay", "-c", "user.email=replay@localhost",
                     "-c", "commit.gpgSign=false", "commit", "--allow-empty-message", "-m",
                     commit["commit"]["message"])
@@ -180,6 +194,13 @@ def advance(workspace, api=None):
             if run_git(workspace, "rev-parse", "HEAD") != head:
                 raise InitializationError("Workspace advanced during replay. Retry next.")
             run_git(workspace, "merge", "--ff-only", "--no-overwrite-ignore", step)
+        except (InitializationError, OSError) as exc:
+            if log_path is None:
+                raise
+            raise InitializationError(f"{exc}\nSee the Codex log at {log_path}") from exc
         finally:
             run_git(workspace, "worktree", "remove", "--force", str(staged))
+    if report:
+        details = "Updated " + ", ".join(notes) if notes else "No reusable findings"
+        report(f"Replayed {sha[:7]} · {details}")
     return sha

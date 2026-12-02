@@ -8,7 +8,7 @@ Run from the project root:
 python3 -m replayMechanism init owner/repository --start 2026-11-20 --end 2026-11-23
 ```
 
-example: python3 -m replayMechanism init https://github.com/excalidraw/excalidraw --start 2026-11-20 --end 2026-11-23
+example: python3 -m replayMechanism init https://github.com/excalidraw/excalidraw --start 2026-11-24 --end 2026-11-26
 
 A repository can also be supplied as `https://github.com/owner/repository`.
 Dates mean midnight UTC; ISO timestamps with offsets are also accepted. The end
@@ -71,6 +71,11 @@ references. A commit with no reusable lesson can finish without a note.
 After Codex succeeds, replay checks its edits and commits the source, context,
 notes, and replay state together. If the download or agent run fails, rerun
 `next` to retry the same upstream commit.
+
+`next` shows the short commit SHA while working, then lists the updated topics
+or reports that there were no reusable findings. Each Codex run saves its full
+output in `.git/replay-logs/` inside the agent workspace. Errors after the log
+opens include its path. Each retry gets its own log.
 
 ## Historical limitations
 

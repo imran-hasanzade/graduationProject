@@ -1,4 +1,6 @@
 import base64
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
@@ -8,7 +10,7 @@ from textwrap import dedent
 import unittest
 from unittest.mock import patch
 
-from replayMechanism.initialize import GitHubNotFound, InitializationError, initialize, run_git
+from replayMechanism.initialize import GitHubNotFound, InitializationError, initialize, main, run_git
 from replayMechanism.replay import advance
 
 
@@ -76,6 +78,13 @@ class ReplayTests(unittest.TestCase):
         self.codex.write_text(f"#!{sys.executable}\n" + dedent(script))
         self.codex.chmod(0o755)
 
+    def run_next(self):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch("replayMechanism.replay.GitHub", return_value=self.api):
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                status = main(["next", str(self.ws)])
+        return status, stdout.getvalue(), stderr.getvalue()
+
     def test_first_parent_context_and_exhaustion(self):
         self.set_agent("""
             from pathlib import Path
@@ -91,8 +100,13 @@ class ReplayTests(unittest.TestCase):
             topic = Path("knowledge-base/Git/fileModes.md")
             topic.parent.mkdir()
             topic.write_text("Preserve the executable bit when copying scripts.")
+            print("agent stdout")
+            print("agent stderr", file=sys.stderr)
         """)
-        self.assertEqual(advance(self.ws, self.api), "merge")
+        self.assertEqual(self.run_next(), (0, "Analyzing merge…\nReplayed merge · Updated Git/fileModes.md\n", ""))
+        log, = (self.ws / ".git/replay-logs").glob("merge-*.log")
+        self.assertIn("agent stdout", log.read_text())
+        self.assertIn("agent stderr", log.read_text())
         self.assertFalse((self.ws / "repository/old.txt").exists())
         binary = self.ws / "repository/bin"
         self.assertEqual(binary.read_bytes(), b"\x00\xff")
@@ -109,10 +123,10 @@ class ReplayTests(unittest.TestCase):
             assert "Upstream empty" in prompt and "no linked PR or issue" in prompt
             assert "github-data/merge.json" not in prompt
         """)
-        self.assertEqual(advance(self.ws, self.api), "empty")
+        self.assertEqual(self.run_next(), (0, "Analyzing empty…\nReplayed empty · No reusable findings\n", ""))
         self.assertEqual(run_git(self.ws, "diff", "HEAD^", "HEAD", "--", "knowledge-base"), "")
         self.set_agent("raise SystemExit(99)")
-        self.assertIsNone(advance(self.ws, self.api))
+        self.assertEqual(self.run_next(), (0, "Replay complete.\n", ""))
         self.assertEqual(run_git(self.ws, "rev-list", "--count", "HEAD"), "3")
         self.assertEqual(run_git(self.ws, "status", "--porcelain"), "")
 
@@ -175,13 +189,18 @@ class ReplayTests(unittest.TestCase):
             raise SystemExit(7)
         """)
         head = run_git(self.ws, "rev-parse", "HEAD")
-        with self.assertRaisesRegex(InitializationError, "Codex exited with status 7"):
-            advance(self.ws, self.api)
+        status, stdout, stderr = self.run_next()
+        self.assertEqual((status, stdout), (1, "Analyzing merge…\n"))
+        log_dir = self.ws / ".git/replay-logs"
+        failed_log, = log_dir.glob("merge-*.log")
+        self.assertIn("Codex exited with status 7", stderr)
+        self.assertIn(str(failed_log.resolve()), stderr)
         self.assertEqual(run_git(self.ws, "rev-parse", "HEAD"), head)
         self.assertEqual(run_git(self.ws, "status", "--porcelain"), "")
         self.assertFalse((self.ws / "knowledge-base/Git/fileModes.md").exists())
         self.set_agent("import sys; sys.stdin.read()")
         self.assertEqual(advance(self.ws, self.api), "merge")
+        self.assertEqual(len(list(log_dir.glob("merge-*.log"))), 2)
 
     def test_agent_edit_to_source_discards_iteration(self):
         self.set_agent("""

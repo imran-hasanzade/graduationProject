@@ -221,8 +221,9 @@ def main(argv=None):
     try:
         if args.command == "next":
             from .replay import advance
-            result = advance(args.workspace)
-            print(f"Replayed {result} in {args.workspace}." if result else "Replay complete.")
+            result = advance(args.workspace, report=lambda line: print(line, flush=True))
+            if result is None:
+                print("Replay complete.")
             return 0
         workspace = initialize(args.repository, args.start, args.end)
     except (InitializationError, ValueError, OSError, tarfile.TarError) as exc:
