@@ -579,6 +579,9 @@
     <p class="lead">
       We preserved the existing commit-replay Time Machine and Codex AI agent, and redesigned the knowledge base so the agent builds a <strong>living, project-specific understanding</strong> across commits.
     </p>
+    <p class="lead">
+      The knowledge base acts as the agent's long-term memory, allowing it to remember previous changes without repeatedly analyzing the entire repository history.
+    </p>
 
     <div class="grid-2">
       <div class="shift-card">
@@ -612,7 +615,7 @@
     </div>
     <h2>Commit-by-Commit Monitoring Flow</h2>
     <p class="lead">
-      At each historical commit, the agent reads the actual code differences and relevant GitHub PR/issue context, then updates only the affected Markdown files—while the replay validates knowledge-base edits and rejects unauthorized file changes.
+      At each historical commit, the agent examines the actual code diff, relevant GitHub PR/issue context, and existing knowledge-base pages. It uses this information to update its understanding of the project. The replay also validates knowledge-base edits and rejects unauthorized file changes.
     </p>
 
     <div class="diagram-wrap">
