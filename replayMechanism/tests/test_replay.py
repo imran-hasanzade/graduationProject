@@ -86,6 +86,8 @@ class ReplayTests(unittest.TestCase):
         return status, stdout.getvalue(), stderr.getvalue()
 
     def test_first_parent_context_and_exhaustion(self):
+        for name in ("AGENTS.md", "INDEX.md", "PROJECT_OVERVIEW.md", "HISTORY.md"):
+            self.assertTrue((self.ws / "knowledge-base" / name).is_file())
         self.set_agent("""
             from pathlib import Path
             import subprocess
@@ -94,16 +96,23 @@ class ReplayTests(unittest.TestCase):
             assert sys.argv[1:] == ["exec", "-m", "gpt-5.6-luna", "--sandbox", "workspace-write", "-"]
             prompt = sys.stdin.read()
             assert "knowledge-base/AGENTS.md" in prompt and "Upstream merge" in prompt
+            assert "Upstream commit SHA: merge" in prompt
+            assert "Upstream commit date: 2024-01-03T12:00:00Z" in prompt
             assert "github-data/merge.json" in prompt and Path("github-data/merge.json").is_file()
             changed = subprocess.check_output(["git", "diff", "--cached", "--name-only", "--", "repository/"])
             assert changed.splitlines() == [b"repository/bin", b"repository/old.txt"]
-            topic = Path("knowledge-base/Git/fileModes.md")
-            topic.parent.mkdir()
-            topic.write_text("Preserve the executable bit when copying scripts.")
+            comp = Path("knowledge-base/components/binary-loader.md")
+            comp.parent.mkdir(exist_ok=True)
+            comp.write_text("# Binary Loader\\n\\nReplaces old.txt with executable bin.\\n")
+            history = Path("knowledge-base/HISTORY.md")
+            history.write_text(history.read_text() + "\\n## `merge` — 2024-01-03\\n- Replaced old.txt with bin.\\n")
             print("agent stdout")
             print("agent stderr", file=sys.stderr)
         """)
-        self.assertEqual(self.run_next(), (0, "Analyzing merge…\nReplayed merge · Updated Git/fileModes.md\n", ""))
+        self.assertEqual(
+            self.run_next(),
+            (0, "Analyzing merge…\nReplayed merge · Updated HISTORY.md, components/binary-loader.md\n", ""),
+        )
         log, = (self.ws / ".git/replay-logs").glob("merge-*.log")
         self.assertIn("agent stdout", log.read_text())
         self.assertIn("agent stderr", log.read_text())
@@ -115,15 +124,15 @@ class ReplayTests(unittest.TestCase):
         self.assertEqual([c["body"] for c in ctx["pull_requests"][0]["comments"]], ["See #2"])
         self.assertEqual(ctx["issues"][0]["comments"][0]["body"], "How to reproduce")
         self.assertEqual(run_git(self.ws, "log", "-1", "--format=%B"), "Upstream merge")
-        topic = "knowledge-base/Git/fileModes.md"
-        self.assertIn("executable bit", run_git(self.ws, "show", f"HEAD:{topic}"))
+        comp = "knowledge-base/components/binary-loader.md"
+        self.assertIn("executable bin", run_git(self.ws, "show", f"HEAD:{comp}"))
         self.set_agent("""
             import sys
             prompt = sys.stdin.read()
             assert "Upstream empty" in prompt and "no linked PR or issue" in prompt
             assert "github-data/merge.json" not in prompt
         """)
-        self.assertEqual(self.run_next(), (0, "Analyzing empty…\nReplayed empty · No reusable findings\n", ""))
+        self.assertEqual(self.run_next(), (0, "Analyzing empty…\nReplayed empty · No knowledge-base updates\n", ""))
         self.assertEqual(run_git(self.ws, "diff", "HEAD^", "HEAD", "--", "knowledge-base"), "")
         self.set_agent("raise SystemExit(99)")
         self.assertEqual(self.run_next(), (0, "Replay complete.\n", ""))
@@ -183,9 +192,9 @@ class ReplayTests(unittest.TestCase):
     def test_agent_failure_discards_partial_findings_and_allows_retry(self):
         self.set_agent("""
             from pathlib import Path
-            topic = Path("knowledge-base/Git/fileModes.md")
-            topic.parent.mkdir()
-            topic.write_text("partial note")
+            comp = Path("knowledge-base/components/binary-loader.md")
+            comp.parent.mkdir(exist_ok=True)
+            comp.write_text("partial note")
             raise SystemExit(7)
         """)
         head = run_git(self.ws, "rev-parse", "HEAD")
@@ -197,10 +206,68 @@ class ReplayTests(unittest.TestCase):
         self.assertIn(str(failed_log.resolve()), stderr)
         self.assertEqual(run_git(self.ws, "rev-parse", "HEAD"), head)
         self.assertEqual(run_git(self.ws, "status", "--porcelain"), "")
-        self.assertFalse((self.ws / "knowledge-base/Git/fileModes.md").exists())
+        self.assertFalse((self.ws / "knowledge-base/components/binary-loader.md").exists())
         self.set_agent("import sys; sys.stdin.read()")
         self.assertEqual(advance(self.ws, self.api), "merge")
         self.assertEqual(len(list(log_dir.glob("merge-*.log"))), 2)
+
+    def test_incremental_knowledge_base_evolution_across_commits(self):
+        self.set_agent("""
+            from pathlib import Path
+            import sys
+            sys.stdin.read()
+            Path("knowledge-base/INDEX.md").write_text("# Index\\n- [CLI](components/cli.md)\\n")
+            Path("knowledge-base/PROJECT_OVERVIEW.md").write_text("# Overview\\nProject runs bin.\\n")
+            Path("knowledge-base/HISTORY.md").write_text("# History\\n\\n## merge\\n- Added bin.\\n")
+            comp = Path("knowledge-base/components/cli.md")
+            comp.parent.mkdir(exist_ok=True)
+            comp.write_text("# CLI\\nExecutes bin.\\n")
+        """)
+        self.assertEqual(advance(self.ws, self.api), "merge")
+
+        self.set_agent("""
+            from pathlib import Path
+            import sys
+            sys.stdin.read()
+            # Verify prior knowledge is visible and update only HISTORY.md.
+            assert "Project runs bin." in Path("knowledge-base/PROJECT_OVERVIEW.md").read_text()
+            assert "Executes bin." in Path("knowledge-base/components/cli.md").read_text()
+            history = Path("knowledge-base/HISTORY.md")
+            previous = history.read_text()
+            assert "## merge" in previous
+            history.write_text(previous + "\\n## empty\\n- No source changes.\\n")
+        """)
+        self.assertEqual(advance(self.ws, self.api), "empty")
+
+        changed_kb = run_git(self.ws, "diff", "--name-only", "HEAD^", "HEAD", "--", "knowledge-base")
+        self.assertEqual(changed_kb.splitlines(), ["knowledge-base/HISTORY.md"])
+        history_text = (self.ws / "knowledge-base/HISTORY.md").read_text()
+        self.assertIn("## merge", history_text)
+        self.assertIn("## empty", history_text)
+        self.assertIn("Executes bin.", (self.ws / "knowledge-base/components/cli.md").read_text())
+
+    def test_disallowed_edits_are_rejected(self):
+        cases = [
+            ("replay-state.json", 'Path("replay-state.json").write_text("{}")'),
+            ("github-data/merge.json", 'Path("github-data/merge.json").write_text("{}")'),
+            ("knowledge-base/AGENTS.md", 'Path("knowledge-base/AGENTS.md").write_text("tampered")'),
+            ("knowledge-base/Git/fileModes.md",
+             'p = Path("knowledge-base/Git/fileModes.md"); p.parent.mkdir(); p.write_text("generic")'),
+            ("knowledge-base/components/nested/sub.md",
+             'p = Path("knowledge-base/components/nested/sub.md"); p.parent.mkdir(parents=True); p.write_text("nested")'),
+            ("knowledge-base/components/notes.txt",
+             'p = Path("knowledge-base/components/notes.txt"); p.parent.mkdir(exist_ok=True); p.write_text("txt")'),
+            ("knowledge-base/HISTORY.md", 'Path("knowledge-base/HISTORY.md").unlink()'),
+            ("knowledge-base/components/link.md",
+             'p = Path("knowledge-base/components/link.md"); p.parent.mkdir(exist_ok=True); p.symlink_to("../INDEX.md")'),
+        ]
+        for expected_path, action in cases:
+            with self.subTest(path=expected_path):
+                self.set_agent(f"from pathlib import Path\nimport sys\nsys.stdin.read()\n{action}\n")
+                with self.assertRaisesRegex(InitializationError, expected_path):
+                    advance(self.ws, self.api)
+                self.assertEqual(run_git(self.ws, "rev-list", "--count", "HEAD"), "1")
+                self.assertEqual(run_git(self.ws, "status", "--porcelain"), "")
 
     def test_agent_edit_to_source_discards_iteration(self):
         self.set_agent("""
