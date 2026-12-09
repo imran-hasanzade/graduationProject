@@ -63,19 +63,25 @@ description, or discussion. The workspace accumulates these per-commit records.
 
 Start with a clean workspace. In a temporary Git worktree, replay stages the
 source changes and runs `codex exec -m gpt-5.6-luna`. Codex reads
-`knowledge-base/AGENTS.md`, inspects the staged diff, and uses the commit message
-and available GitHub context. It updates reusable notes under
-`knowledge-base/<technology>/<topic>.md`. Findings omit repository-specific
-references. A commit with no reusable lesson can finish without a note.
+`knowledge-base/AGENTS.md` and existing knowledge-base pages, inspects the staged
+diff and repository files, and uses the commit message and available GitHub
+context. It incrementally updates project-specific documentation in:
 
-After Codex succeeds, replay checks its edits and commits the source, context,
-notes, and replay state together. If the download or agent run fails, rerun
-`next` to retry the same upstream commit.
+- `knowledge-base/INDEX.md`
+- `knowledge-base/PROJECT_OVERVIEW.md`
+- `knowledge-base/HISTORY.md`
+- `knowledge-base/components/*.md`
 
-`next` shows the short commit SHA while working, then lists the updated topics
-or reports that there were no reusable findings. Each Codex run saves its full
-output in `.git/replay-logs/` inside the agent workspace. Errors after the log
-opens include its path. Each retry gets its own log.
+After Codex succeeds, replay validates that only those allowed knowledge-base
+Markdown files were added or modified, then commits the source, context,
+knowledge-base updates, and replay state together. If the download or agent run
+fails, rerun `next` to retry the same upstream commit.
+
+`next` shows the short commit SHA while working, then lists the updated
+knowledge-base files or reports that there were no knowledge-base updates. Each
+Codex run saves its full output in `.git/replay-logs/` inside the agent
+workspace. Errors after the log opens include its path. Each retry gets its own
+log.
 
 ## Historical limitations
 
