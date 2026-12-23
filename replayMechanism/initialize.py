@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -60,11 +61,15 @@ class GitHub:
         url = f"{API_ROOT}{path}"
         if params:
             url += "?" + urlencode(params)
-        request = Request(url, headers={
+        headers = {
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": "repository-replay-initializer",
-        })
+        }
+        token = os.environ.get("GITHUB_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        request = Request(url, headers=headers)
         try:
             context = ssl.create_default_context()
             # Some python.org macOS installs have no bundled CA file. Load
@@ -194,7 +199,7 @@ def initialize(repository, start, end, output_root=PROJECT_ROOT, template=None, 
             "repository_url": f"https://github.com/{repository}",
             "default_branch": branch, "starting_commit": sha,
             "start": timestamp(start), "end": timestamp(end),
-            "github_data_mode": "on-demand",
+            "github_data_mode": "on-demand", "replay_step": 0,
         })
         run_git(workspace, "init", "--initial-branch=main", "--template=")
         # Force-add to capture source files even when source .gitignore rules match.
@@ -217,6 +222,12 @@ def main(argv=None):
     init.add_argument("--end", required=True, help="Replay end date or ISO timestamp")
     replay = commands.add_parser("next", help="Replay one first-parent commit")
     replay.add_argument("workspace", type=Path)
+    verify = commands.add_parser("verify", help="Generate and run isolated regression tests for [UNVERIFIED] findings")
+    verify.add_argument("workspace", type=Path)
+    verify.add_argument("--finding", default=None, help="Verify a single finding ID")
+    report_cmd = commands.add_parser("report", help="Print or write the defect verification results report")
+    report_cmd.add_argument("workspace", type=Path)
+    report_cmd.add_argument("--output", type=Path, default=None, help="Optional Markdown file path")
     args = parser.parse_args(argv)
     try:
         if args.command == "next":
@@ -224,6 +235,19 @@ def main(argv=None):
             result = advance(args.workspace, report=lambda line: print(line, flush=True))
             if result is None:
                 print("Replay complete.")
+            return 0
+        if args.command == "verify":
+            from .defects import verify_findings
+            verify_findings(args.workspace, finding_id=args.finding, report=lambda line: print(line, flush=True))
+            return 0
+        if args.command == "report":
+            from .defects import build_results_report
+            content = build_results_report(args.workspace)
+            if args.output:
+                args.output.write_text(content, encoding="utf-8")
+                print(f"Wrote report to {args.output}")
+            else:
+                print(content, end="")
             return 0
         workspace = initialize(args.repository, args.start, args.end)
     except (InitializationError, ValueError, OSError, tarfile.TarError) as exc:

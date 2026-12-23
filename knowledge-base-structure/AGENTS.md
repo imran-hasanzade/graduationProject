@@ -26,7 +26,22 @@ Maintain only the following Markdown files under `knowledge-base/`:
 - `knowledge-base/components/<component>.md`: One focused page per major component or subsystem (use concise lowercase kebab-case filenames, e.g., `components/replay-engine.md`). Document the component's responsibility, key files and entry points, design details, dependencies and cross-component effects, notable changes, and `[UNVERIFIED]` quality risks. Create the `components/` directory when adding the first component page.
 
 ## 4. Strict Edit Boundaries
-- Edit **only** `knowledge-base/INDEX.md`, `knowledge-base/PROJECT_OVERVIEW.md`, `knowledge-base/HISTORY.md`, and `knowledge-base/components/*.md`.
-- Do **not** modify `knowledge-base/AGENTS.md`, `repository/`, `github-data/`, `replay-state.json`, or any other file.
-- Do **not** delete existing knowledge-base files.
+- Edit **only** `knowledge-base/INDEX.md`, `knowledge-base/PROJECT_OVERVIEW.md`, `knowledge-base/HISTORY.md`, `knowledge-base/components/*.md`, and (when a concrete suspected defect is identified) `defect-findings/findings.json`.
+- Do **not** modify `knowledge-base/AGENTS.md`, `repository/`, `github-data/`, `replay-state.json`, `defect-findings/tests/`, `defect-findings/runs/`, or any other file.
+- Do **not** delete existing knowledge-base files or existing entries in `defect-findings/findings.json`.
 - Do **not** create commits or alter Git history. The replay command stages and commits your updates.
+
+## 5. Structured Defect Findings (`defect-findings/findings.json`)
+When inspecting the staged diff and the surrounding files in `repository/`, look for concrete, evidence-backed **real functional defects** (such as incorrect logic, crashes, wrong parsing/validation, mishandled edge cases, or broken invariants).
+- Do **not** record routine code changes, intentional API deprecations, style/refactoring notes, or speculative compatibility warnings as defects.
+- If no concrete functional defect is evident at this commit, do **not** create or modify `defect-findings/findings.json`.
+- When you identify a concrete suspected defect, read `defect-findings/findings.json` if it exists (preserving all previous entries verbatim) and append a new entry to `"findings"` with:
+  - `id`: unique ID such as `"DEF-001"`, `"DEF-002"`, etc.
+  - `title`: short summary of the bug.
+  - `description`: clear explanation of what goes wrong and under what inputs/conditions.
+  - `affected_files`: list of objects `{"path": "repository/...", "location": "function/class/line range"}`.
+  - `evidence`: exact code paths, logic, or discussion evidence available at this commit.
+  - `expected_behavior`: what the software should do according to docs, tests, or invariants.
+  - `verification_status`: MUST be `"[UNVERIFIED]"`.
+- The replay command stamps `repository`, `detection_commit`, `detection_date`, and `detection_step` automatically.
+
