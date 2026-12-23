@@ -93,7 +93,11 @@ class ReplayTests(unittest.TestCase):
             import subprocess
             import sys
 
-            assert sys.argv[1:] == ["exec", "-m", "gpt-5.6-luna", "--sandbox", "workspace-write", "-"]
+            assert sys.argv[1:4] == ["exec", "-m", "gpt-5.6-luna"]
+            assert 'default_permissions="replay"' in sys.argv
+            assert "permissions.replay.network.enabled=false" in sys.argv
+            assert 'web_search="disabled"' in sys.argv
+            assert sys.argv[-1] == "-"
             prompt = sys.stdin.read()
             assert "knowledge-base/AGENTS.md" in prompt and "Upstream merge" in prompt
             assert "Upstream commit SHA: merge" in prompt

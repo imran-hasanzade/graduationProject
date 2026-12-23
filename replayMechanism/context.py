@@ -24,6 +24,8 @@ def discussion(api, path, cutoff, date_key="created_at"):
         if date and parse_date(date) <= cutoff:
             row = {k: item[k] for k in ("body", "html_url", "path", "updated_at") if k in item}
             row.update(author=(item.get("user") or {}).get("login"), created_at=date)
+            if item.get("updated_at") and parse_date(item["updated_at"]) > cutoff:
+                row["edited_after_commit"] = True
             rows.append(row)
     return rows
 
@@ -49,7 +51,7 @@ def collect_context(api, repository, commit):
             continue
         if parse_date(item["created_at"]) > cutoff:
             continue
-        pr = record(item, repo)
+        pr = record(item, repo, cutoff)
         pr["comments"] = discussion(api, f"{base}/issues/{number}/comments", cutoff)
         pr["reviews"] = discussion(api, f"{base}/pulls/{number}/reviews", cutoff, "submitted_at")
         pr["review_comments"] = discussion(api, f"{base}/pulls/{number}/comments", cutoff)
@@ -67,15 +69,20 @@ def collect_context(api, repository, commit):
             continue
         if "pull_request" in item or parse_date(item["created_at"]) > cutoff:
             continue
-        issue = record(item, repo)
+        issue = record(item, repo, cutoff)
         issue["comments"] = discussion(api, f"{path}/comments", cutoff)
         result["issues"].append(issue)
     return result
 
 
-def record(item, repo):
-    return {**{key: item[key] for key in ("number", "title", "body", "created_at", "html_url")},
+def record(item, repo, cutoff=None):
+    data = {**{key: item[key] for key in ("number", "title", "body", "created_at", "html_url")},
             "repository": repo, "author": (item.get("user") or {}).get("login")}
+    if item.get("updated_at"):
+        data["updated_at"] = item["updated_at"]
+        if cutoff is not None and parse_date(item["updated_at"]) > cutoff:
+            data["edited_after_commit"] = True
+    return data
 
 
 def pulls_found(result):

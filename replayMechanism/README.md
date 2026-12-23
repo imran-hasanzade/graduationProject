@@ -94,6 +94,27 @@ commit. Older ranges and large discussions can require many unauthenticated
 GitHub API requests. If the rate limit is reached, retry after the reported
 reset time. Submodule contents and Git LFS objects are not fetched separately.
 
+## Defect verification and fix tracking
+
+During `next`, Codex may also append concrete, evidence-backed suspected defects
+(initially marked `[UNVERIFIED]`) to `defect-findings/findings.json`. To generate
+targeted `unittest` regression tests under `defect-findings/tests/` and execute
+them inside an isolated macOS `sandbox-exec` environment (no network, read-only
+repository copy, CPU/file-size/timeout limits):
+
+```sh
+python3 -m replayMechanism verify agentWorkspace-1
+```
+
+Subsequent `next` calls automatically rerun preserved failing regression tests
+against later historical commits to detect the first fixing commit and compute
+lead time (replay commits and historical days). To generate a Markdown summary
+report:
+
+```sh
+python3 -m replayMechanism report agentWorkspace-1 --output RESULTS.md
+```
+
 ## Verification
 
 ```sh
